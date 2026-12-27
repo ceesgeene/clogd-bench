@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clogd.github.io/bench/result.schema.json",
+  "title": "CLOGD benchmark result of one implementation",
+  "type": "object",
+  "required": ["format", "implementation", "language", "version", "runtime", "machine", "date", "quick", "results"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": 1},
+    "implementation": {"description": "The repository name, such as clogd-php.", "type": "string"},
+    "language": {"type": "string"},
+    "version": {"description": "The implementation's version or commit.", "type": "string"},
+    "runtime": {"description": "Interpreter or compiler, with settings that change speed.", "type": "string"},
+    "machine": {"type": "string"},
+    "date": {"type": "string", "format": "date-time"},
+    "quick": {"description": "Short rounds: for checking that a runner works, not for comparing.", "type": "boolean"},
+    "results": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["scenario", "operation", "ns_median", "ns_min", "iterations", "rounds"],
+            "additionalProperties": false,
+            "properties": {
+              "scenario": {"type": "string"},
+              "operation": {"enum": ["load", "allows", "may_allow", "baseline"]},
+              "ns_median": {"description": "Nanoseconds per operation, median of the rounds.", "type": "number"},
+              "ns_min": {"description": "Nanoseconds per operation, fastest round.", "type": "number"},
+              "iterations": {"description": "Operations per round.", "type": "integer"},
+              "rounds": {"type": "integer"}
+            }
+          },
+          {
+            "type": "object",
+            "required": ["scenario", "operation", "bytes"],
+            "additionalProperties": false,
+            "properties": {
+              "scenario": {"type": "string"},
+              "operation": {"const": "memory"},
+              "bytes": {"description": "Memory a loaded configuration holds.", "type": "integer"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}

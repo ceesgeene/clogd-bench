@@ -34,6 +34,21 @@ Times between languages mostly measure the language. The comparison therefore al
 `allows` and `may_allow` as a factor of the baseline in the same language, which does compare
 across languages.
 
+## Results
+
+Each runner writes one JSON file in the format of
+[`schema/result.schema.json`](schema/result.schema.json). `compare.py` turns any number of them
+into Markdown tables:
+
+```sh
+python3 compare.py results/*.json
+```
+
+Every runner times the same way: it calibrates a batch so that one round takes about 100 ms, warms
+up with one round, runs seven, and reports the median and the fastest. `--quick` uses short
+rounds, to check that a runner works. Only results from one machine compare; the comparison
+says so when they come from more than one.
+
 ## License
 
 MIT
