@@ -71,6 +71,12 @@ commit, for the results) and `--quick`.
 A runner for another implementation reads the same scenarios, checks the decisions, times the
 same operations the same way and writes the same result format.
 
+## Continuous integration
+
+The Benchmarks workflow runs every runner on one machine and shows the comparison in the run's
+summary; the result files are kept as the run's artifact. It runs for pull requests, on `main`
+and once a week. GitHub's shared runners are noisy: treat differences under about 20% as noise.
+
 ## License
 
 MIT

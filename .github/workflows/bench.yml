@@ -1,0 +1,62 @@
+name: Benchmarks
+
+# Runs every runner on one machine, so the results compare, and shows the comparison in the run's
+# summary. The implementations come from the repositories of the same owner, until they are
+# published.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: Benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/clogd-php
+          path: implementations/clogd-php
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/clogd-rust
+          path: implementations/clogd-rust
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: latest
+          coverage: none
+          ini-values: opcache.enable_cli=1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Scenarios match their schema
+        run: pipx run check-jsonschema --schemafile schema/scenarios.schema.json scenarios/scenarios.json
+      - name: PHP
+        working-directory: runners/php
+        run: |
+          mkdir -p ../../results
+          composer install --no-interaction --no-progress
+          php run.php --out=../../results/clogd-php.json --version="$(git -C ../../implementations/clogd-php rev-parse --short HEAD)"
+      - name: Rust
+        working-directory: runners/rust
+        run: |
+          cargo build --release --locked
+          ./target/release/clogd-bench --out=../../results/clogd-rust.json --version="$(git -C ../../implementations/clogd-rust rev-parse --short HEAD)"
+      - name: Results match their schema
+        run: pipx run check-jsonschema --schemafile schema/result.schema.json results/*.json
+      - name: Comparison
+        run: python3 compare.py results/*.json | tee results/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: results/
