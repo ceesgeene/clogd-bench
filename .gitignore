@@ -1,1 +1,6 @@
+# Checkouts of the implementations; see the README.
+/implementations/*
+!/implementations/README.md
 /results/
+/runners/php/vendor/
+/runners/php/composer.lock

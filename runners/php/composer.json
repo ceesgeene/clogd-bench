@@ -1,0 +1,26 @@
+{
+    "name": "clogd/bench-php",
+    "description": "Runs the CLOGD benchmark scenarios against clogd/core and clogd/extended.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.3",
+        "ext-json": "*",
+        "clogd/core": "@dev",
+        "clogd/extended": "@dev"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../implementations/clogd-php/packages/*",
+            "options": {
+                "symlink": false,
+                "versions": { "clogd/core": "0.1.x-dev", "clogd/extended": "0.1.x-dev" }
+            }
+        }
+    ],
+    "config": {
+        "optimize-autoloader": true,
+        "classmap-authoritative": true
+    }
+}

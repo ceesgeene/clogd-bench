@@ -49,6 +49,24 @@ up with one round, runs seven, and reports the median and the fastest. `--quick`
 rounds, to check that a runner works. Only results from one machine compare; the comparison
 says so when they come from more than one.
 
+## Runners
+
+The runners use the implementations from `implementations/`, until they are published; see
+[`implementations/README.md`](implementations/README.md).
+
+```sh
+# PHP, with OPcache as in production
+cd runners/php
+composer install
+php -d opcache.enable_cli=1 run.php --out=../../results/clogd-php.json
+```
+
+It takes `--scenarios=FILE`, `--out=FILE`, `--version=TEXT` (the implementation's version or
+commit, for the results) and `--quick`.
+
+A runner for another implementation reads the same scenarios, checks the decisions, times the
+same operations the same way and writes the same result format.
+
 ## License
 
 MIT
