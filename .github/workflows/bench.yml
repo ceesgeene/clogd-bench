@@ -55,7 +55,9 @@ jobs:
       - name: Results match their schema
         run: pipx run check-jsonschema --schemafile schema/result.schema.json results/*.json
       - name: Comparison
-        run: python3 compare.py results/*.json | tee results/comparison.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          python3 compare.py results/*.json > results/comparison.md
+          tee -a "$GITHUB_STEP_SUMMARY" < results/comparison.md
       - uses: actions/upload-artifact@v7
         with:
           name: results
