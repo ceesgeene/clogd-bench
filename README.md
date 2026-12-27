@@ -59,9 +59,13 @@ The runners use the implementations from `implementations/`, until they are publ
 cd runners/php
 composer install
 php -d opcache.enable_cli=1 run.php --out=../../results/clogd-php.json
+
+# Rust
+cd runners/rust
+cargo run --release -- --out=../../results/clogd-rust.json
 ```
 
-It takes `--scenarios=FILE`, `--out=FILE`, `--version=TEXT` (the implementation's version or
+Both take `--scenarios=FILE`, `--out=FILE`, `--version=TEXT` (the implementation's version or
 commit, for the results) and `--quick`.
 
 A runner for another implementation reads the same scenarios, checks the decisions, times the

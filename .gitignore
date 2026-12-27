@@ -4,3 +4,4 @@
 /results/
 /runners/php/vendor/
 /runners/php/composer.lock
+/runners/rust/target/
