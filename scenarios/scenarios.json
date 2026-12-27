@@ -1,0 +1,109 @@
+{
+  "$schema": "../schema/scenarios.schema.json",
+  "scenarios": [
+    {
+      "name": "minimal",
+      "description": "Only LOG_LEVEL, the most common configuration.",
+      "profiles": "core",
+      "sink": "stderr",
+      "env": {
+        "LOG_LEVEL": "warning"
+      },
+      "records": [
+        {"channel": "app", "level": 9, "allowed": false},
+        {"channel": "app", "level": 13, "allowed": true},
+        {"channel": "db", "level": 17, "allowed": true},
+        {"channel": "cron", "level": 5, "allowed": false}
+      ],
+      "baseline": {"default": 13, "channels": {}}
+    },
+    {
+      "name": "typical",
+      "description": "Two sinks, a handful of channels, a glob and a group.",
+      "profiles": "core",
+      "sink": "stderr",
+      "env": {
+        "LOG_SINKS": "stderr,file",
+        "LOG_STDERR": "warning, php=error, cron*=off, app=info, @noise",
+        "LOG_GROUP_NOISE": "error, http.access, health",
+        "LOG_FILE": "info"
+      },
+      "records": [
+        {"channel": "app", "level": 9, "allowed": true},
+        {"channel": "app", "level": 5, "allowed": false},
+        {"channel": "php", "level": 13, "allowed": false},
+        {"channel": "php", "level": 17, "allowed": true},
+        {"channel": "cron", "level": 21, "allowed": false},
+        {"channel": "cron.daily", "level": 17, "allowed": false},
+        {"channel": "http.access", "level": 13, "allowed": false},
+        {"channel": "health", "level": 17, "allowed": true},
+        {"channel": "other", "level": 13, "allowed": true},
+        {"channel": "other", "level": 9, "allowed": false}
+      ],
+      "baseline": {"default": 13, "channels": {"php": 17, "cron": 25, "cron.daily": 25, "app": 9, "http.access": 17, "health": 17}}
+    },
+    {
+      "name": "wide",
+      "description": "200 rules: exact names, prefix globs and rules for two names.",
+      "profiles": "core",
+      "sink": "stderr",
+      "env": {
+        "LOG_STDERR": "warning, svc000=info, svc001=notice, svc002=error, svc003.*=debug, svc004=info, svc005=notice, svc006=error, svc007.*=debug, svc008=info, svc009|svc009.worker=error, svc010=error, svc011.*=debug, svc012=info, svc013=notice, svc014=error, svc015.*=debug, svc016=info, svc017=notice, svc018=error, svc019|svc019.worker=error, svc020=info, svc021=notice, svc022=error, svc023.*=debug, svc024=info, svc025=notice, svc026=error, svc027.*=debug, svc028=info, svc029|svc029.worker=error, svc030=error, svc031.*=debug, svc032=info, svc033=notice, svc034=error, svc035.*=debug, svc036=info, svc037=notice, svc038=error, svc039|svc039.worker=error, svc040=info, svc041=notice, svc042=error, svc043.*=debug, svc044=info, svc045=notice, svc046=error, svc047.*=debug, svc048=info, svc049|svc049.worker=error, svc050=error, svc051.*=debug, svc052=info, svc053=notice, svc054=error, svc055.*=debug, svc056=info, svc057=notice, svc058=error, svc059|svc059.worker=error, svc060=info, svc061=notice, svc062=error, svc063.*=debug, svc064=info, svc065=notice, svc066=error, svc067.*=debug, svc068=info, svc069|svc069.worker=error, svc070=error, svc071.*=debug, svc072=info, svc073=notice, svc074=error, svc075.*=debug, svc076=info, svc077=notice, svc078=error, svc079|svc079.worker=error, svc080=info, svc081=notice, svc082=error, svc083.*=debug, svc084=info, svc085=notice, svc086=error, svc087.*=debug, svc088=info, svc089|svc089.worker=error, svc090=error, svc091.*=debug, svc092=info, svc093=notice, svc094=error, svc095.*=debug, svc096=info, svc097=notice, svc098=error, svc099|svc099.worker=error, svc100=info, svc101=notice, svc102=error, svc103.*=debug, svc104=info, svc105=notice, svc106=error, svc107.*=debug, svc108=info, svc109|svc109.worker=error, svc110=error, svc111.*=debug, svc112=info, svc113=notice, svc114=error, svc115.*=debug, svc116=info, svc117=notice, svc118=error, svc119|svc119.worker=error, svc120=info, svc121=notice, svc122=error, svc123.*=debug, svc124=info, svc125=notice, svc126=error, svc127.*=debug, svc128=info, svc129|svc129.worker=error, svc130=error, svc131.*=debug, svc132=info, svc133=notice, svc134=error, svc135.*=debug, svc136=info, svc137=notice, svc138=error, svc139|svc139.worker=error, svc140=info, svc141=notice, svc142=error, svc143.*=debug, svc144=info, svc145=notice, svc146=error, svc147.*=debug, svc148=info, svc149|svc149.worker=error, svc150=error, svc151.*=debug, svc152=info, svc153=notice, svc154=error, svc155.*=debug, svc156=info, svc157=notice, svc158=error, svc159|svc159.worker=error, svc160=info, svc161=notice, svc162=error, svc163.*=debug, svc164=info, svc165=notice, svc166=error, svc167.*=debug, svc168=info, svc169|svc169.worker=error, svc170=error, svc171.*=debug, svc172=info, svc173=notice, svc174=error, svc175.*=debug, svc176=info, svc177=notice, svc178=error, svc179|svc179.worker=error, svc180=info, svc181=notice, svc182=error, svc183.*=debug, svc184=info, svc185=notice, svc186=error, svc187.*=debug, svc188=info, svc189|svc189.worker=error, svc190=error, svc191.*=debug, svc192=info, svc193=notice, svc194=error, svc195.*=debug, svc196=info, svc197=notice, svc198=error, svc199|svc199.worker=error"
+      },
+      "records": [
+        {"channel": "svc000", "level": 9, "allowed": true},
+        {"channel": "svc001", "level": 9, "allowed": false},
+        {"channel": "svc002", "level": 13, "allowed": false},
+        {"channel": "svc003.api", "level": 5, "allowed": true},
+        {"channel": "svc099", "level": 13, "allowed": false},
+        {"channel": "svc099.worker", "level": 17, "allowed": true},
+        {"channel": "svc150", "level": 9, "allowed": false},
+        {"channel": "svc199.worker", "level": 13, "allowed": false},
+        {"channel": "svc199.worker", "level": 17, "allowed": true},
+        {"channel": "svc201", "level": 13, "allowed": true},
+        {"channel": "other", "level": 9, "allowed": false},
+        {"channel": "svc0", "level": 13, "allowed": true}
+      ]
+    },
+    {
+      "name": "extended",
+      "description": "Field filters, a field veto and patterns.",
+      "profiles": "extended",
+      "sink": "stderr",
+      "env": {
+        "LOG_STDERR": "warning, app{uid=1}=debug, http{status>=500}=info, user~\"^Login\"=info, !~\"^Health check\", !{bot=true}"
+      },
+      "records": [
+        {"channel": "app", "level": 5, "message": "Loaded", "fields": {"uid": "1"}, "allowed": true},
+        {"channel": "app", "level": 5, "message": "Loaded", "fields": {"uid": "2"}, "allowed": false},
+        {"channel": "http", "level": 9, "message": "GET /", "fields": {"status": "503"}, "allowed": true},
+        {"channel": "http", "level": 9, "message": "GET /", "fields": {"status": "200"}, "allowed": false},
+        {"channel": "user", "level": 9, "message": "Login by admin", "allowed": true},
+        {"channel": "user", "level": 9, "message": "Logout by admin", "allowed": false},
+        {"channel": "app", "level": 13, "message": "Health check passed", "allowed": false},
+        {"channel": "app", "level": 17, "message": "Failed", "fields": {"bot": "true"}, "allowed": false},
+        {"channel": "db", "level": 17, "message": "Lost connection", "allowed": true}
+      ]
+    },
+    {
+      "name": "rejected-early",
+      "description": "Almost every record is below its level, as with debug logging left in the code.",
+      "profiles": "core",
+      "sink": "stderr",
+      "env": {
+        "LOG_STDERR": "error, app=warning, db=warning"
+      },
+      "records": [
+        {"channel": "app", "level": 5, "allowed": false},
+        {"channel": "app", "level": 9, "allowed": false},
+        {"channel": "db", "level": 1, "allowed": false},
+        {"channel": "db", "level": 9, "allowed": false},
+        {"channel": "cache", "level": 5, "allowed": false},
+        {"channel": "cache", "level": 13, "allowed": false},
+        {"channel": "app", "level": 13, "allowed": true},
+        {"channel": "http", "level": 9, "allowed": false}
+      ],
+      "baseline": {"default": 17, "channels": {"app": 13, "db": 13}}
+    }
+  ]
+}
