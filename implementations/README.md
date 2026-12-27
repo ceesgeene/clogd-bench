@@ -1,6 +1,3 @@
-The runners use the implementations from here, until they are published:
-
-    git clone https://github.com/clogd/clogd-php implementations/clogd-php
-    git clone https://github.com/clogd/clogd-rust implementations/clogd-rust
-
-A symbolic link to a checkout elsewhere works too.
+`bench.sh` uses the implementations from here, until they are published. It clones a missing one
+from `CLOGD_OWNER` (default `clogd`), or links the checkout that `CLOGD_PHP_DIR` or
+`CLOGD_RUST_DIR` names. A clone or a symbolic link made by hand works too.

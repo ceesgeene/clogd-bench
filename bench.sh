@@ -1,0 +1,145 @@
+#!/bin/sh
+# Runs the benchmarks and prints the comparison. The result files go to results/.
+#
+#   ./bench.sh [--quick] [--only=php,rust] [--docker]
+#
+#   --quick    short rounds, to check that everything works; the numbers do not compare
+#   --only=    the runners to run, separated by commas (default: all)
+#   --docker   run each runner in its official image, so only Docker is needed
+#
+# Environment:
+#   CLOGD_OWNER     GitHub owner to clone a missing implementation from (default: clogd)
+#   CLOGD_PHP_DIR   a checkout of clogd-php to use instead of implementations/clogd-php
+#   CLOGD_RUST_DIR  a checkout of clogd-rust to use instead of implementations/clogd-rust
+#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, PYTHON_IMAGE   the images for --docker
+
+set -eu
+cd "$(dirname "$0")"
+root=$(pwd -P)
+
+usage() {
+    sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
+}
+
+quick=
+only=php,rust
+docker=
+for arg do
+    case $arg in
+        --quick) quick=--quick ;;
+        --only=*) only=${arg#--only=} ;;
+        --docker) docker=1 ;;
+        -h | --help) usage; exit 0 ;;
+        *) printf '%s: unknown option %s\n\n' "$0" "$arg" >&2; usage >&2; exit 2 ;;
+    esac
+done
+owner=${CLOGD_OWNER:-clogd}
+user=$(id -u):$(id -g)
+
+say() {
+    printf '%s\n' "$*" >&2
+}
+
+wants() {
+    case ,$only, in *,"$1",*) return 0 ;; esac
+    return 1
+}
+
+has() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+# Makes implementations/REPO the checkout to use, the directory DIR or a clone, and prints its
+# commit.
+checkout() {
+    repo=$1
+    dir=$2
+    link=implementations/$repo
+    if [ -n "$dir" ]; then
+        dir=$(cd "$dir" && pwd -P)
+        if [ -L "$link" ] || [ ! -e "$link" ]; then
+            ln -sfn "$dir" "$link"
+        elif [ "$(cd "$link" && pwd -P)" != "$dir" ]; then
+            say "$link is a checkout of its own; remove it to use $dir."
+            return 1
+        fi
+    elif [ ! -e "$link" ]; then
+        say "Cloning $owner/$repo into $link"
+        git clone -q --depth 1 "https://github.com/$owner/$repo" "$link"
+    fi
+    git -C "$link" rev-parse --short HEAD
+}
+
+# The real directory of an implementation's checkout, for mounting it into a container.
+real() {
+    (cd "implementations/$1" && pwd -P)
+}
+
+mkdir -p results
+written=
+
+# PHP runs with OPcache, as in production; images and builds without it built in load it.
+# shellcheck disable=SC2016 # expanded by the sh that runs it
+php_script='ext=; php -m | grep -qx "Zend OPcache" || ext="-d zend_extension=opcache"; exec php $ext -d opcache.enable_cli=1 run.php "$@"'
+
+if wants php; then
+    if [ -z "$docker" ] && ! { has php && has composer; }; then
+        say "PHP: skipped, PHP or Composer is not installed (or use --docker)."
+    else
+        say "PHP"
+        version=$(checkout clogd-php "${CLOGD_PHP_DIR:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-php.json
+        if [ -n "$docker" ]; then
+            impl=$(real clogd-php)
+            docker run --rm --user "$user" -e HOME=/tmp -e COMPOSER_HOME=/bench/.cache/composer \
+                -v "$root:/bench" -v "$impl:/bench/implementations/clogd-php" \
+                -w /bench/runners/php "${COMPOSER_IMAGE:-composer:2}" \
+                composer install --quiet --no-interaction --no-progress
+            docker run --rm --user "$user" -e HOME=/tmp \
+                -v "$root:/bench" -v "$impl:/bench/implementations/clogd-php" \
+                -w /bench/runners/php "${PHP_IMAGE:-php:cli}" \
+                sh -c "$php_script" sh "$@"
+        else
+            (cd runners/php && composer install --quiet --no-interaction --no-progress && sh -c "$php_script" sh "$@")
+        fi
+        written="$written results/clogd-php.json"
+    fi
+fi
+
+if wants rust; then
+    if [ -z "$docker" ] && ! has cargo; then
+        say "Rust: skipped, Cargo is not installed (or use --docker)."
+    else
+        say "Rust"
+        version=$(checkout clogd-rust "${CLOGD_RUST_DIR:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-rust.json
+        if [ -n "$docker" ]; then
+            # A target directory of its own: a build for the image's system does not suit the host.
+            docker run --rm --user "$user" -e HOME=/tmp -e CARGO_HOME=/bench/.cache/cargo \
+                -e CARGO_TARGET_DIR=/bench/.cache/target-docker \
+                -v "$root:/bench" -v "$(real clogd-rust):/bench/implementations/clogd-rust" \
+                -w /bench/runners/rust "${RUST_IMAGE:-rust:1}" \
+                sh -c 'cargo build --quiet --release --locked && exec "$CARGO_TARGET_DIR/release/clogd-bench" "$@"' sh "$@"
+        else
+            (cd runners/rust && cargo build --quiet --release --locked && exec target/release/clogd-bench "$@")
+        fi
+        written="$written results/clogd-rust.json"
+    fi
+fi
+
+if [ -z "$written" ]; then
+    say "No runner ran."
+    exit 1
+fi
+
+# shellcheck disable=SC2086 # $written is a list of paths without spaces
+if [ -n "$docker" ]; then
+    docker run --rm --user "$user" -v "$root:/bench" -w /bench "${PYTHON_IMAGE:-python:3-slim}" \
+        python3 compare.py $written >results/comparison.md
+elif has python3; then
+    python3 compare.py $written >results/comparison.md
+else
+    say "The comparison needs Python 3 (or use --docker); the results are in results/."
+    exit 0
+fi
+cat results/comparison.md

@@ -49,33 +49,43 @@ up with one round, runs seven, and reports the median and the fastest. `--quick`
 rounds, to check that a runner works. Only results from one machine compare; the comparison
 says so when they come from more than one.
 
-## Runners
-
-The runners use the implementations from `implementations/`, until they are published; see
-[`implementations/README.md`](implementations/README.md).
+## Running
 
 ```sh
-# PHP, with OPcache as in production
-cd runners/php
-composer install
-php -d opcache.enable_cli=1 run.php --out=../../results/clogd-php.json
-
-# Rust
-cd runners/rust
-cargo run --release -- --out=../../results/clogd-rust.json
+./bench.sh                 # every runner whose toolchain is installed, then the comparison
+./bench.sh --quick         # short rounds, to check that everything works
+./bench.sh --only=php      # some runners, separated by commas
+./bench.sh --docker        # each runner in its official image: only Docker is needed
 ```
 
-Both take `--scenarios=FILE`, `--out=FILE`, `--version=TEXT` (the implementation's version or
-commit, for the results) and `--quick`.
+The result files and the comparison go to `results/`. A runner whose toolchain is missing is
+skipped with a note: PHP needs PHP and Composer, Rust needs Cargo, and the comparison Python 3.
+With `--docker`, `PHP_IMAGE`, `COMPOSER_IMAGE`, `RUST_IMAGE` and `PYTHON_IMAGE` choose other
+images, such as `PHP_IMAGE=php:8.3-cli`. On macOS and Windows Docker runs in a virtual machine,
+which slows every runner alike.
+
+The runners use the implementations in `implementations/`, until they are published. A missing
+one is cloned from `CLOGD_OWNER` (default `clogd`):
+
+```sh
+CLOGD_OWNER=ceesgeene ./bench.sh                                  # clone from a fork
+CLOGD_PHP_DIR=../clogd-php CLOGD_RUST_DIR=../clogd-rust ./bench.sh  # checkouts you have
+```
+
+PHP runs with OPcache, as in production. Each runner also runs on its own, from its directory:
+`php -d opcache.enable_cli=1 run.php` in `runners/php` after `composer install`, and
+`cargo run --release --` in `runners/rust`. Both take `--scenarios=FILE`, `--out=FILE`,
+`--version=TEXT` (the implementation's version or commit, for the results) and `--quick`.
 
 A runner for another implementation reads the same scenarios, checks the decisions, times the
-same operations the same way and writes the same result format.
+same operations the same way and writes the same result format; `bench.sh` gets a section for it.
 
 ## Continuous integration
 
-The Benchmarks workflow runs every runner on one machine and shows the comparison in the run's
+The Benchmarks workflow runs `./bench.sh` on one machine and shows the comparison in the run's
 summary; the result files are kept as the run's artifact. It runs for pull requests, on `main`
-and once a week. GitHub's shared runners are noisy: treat differences under about 20% as noise.
+and once a week, and checks that `./bench.sh --docker` works. GitHub's shared runners are noisy:
+treat differences under about 20% as noise.
 
 ## License
 
