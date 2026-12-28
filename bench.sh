@@ -11,6 +11,7 @@
 #   CLOGD_OWNER     GitHub owner to clone a missing implementation from (default: clogd)
 #   CLOGD_PHP_DIR   a checkout of clogd-php to use instead of implementations/clogd-php
 #   CLOGD_RUST_DIR  a checkout of clogd-rust to use instead of implementations/clogd-rust
+#   CLOGD_PHP_REF, CLOGD_RUST_REF   the branch or tag to clone (default: the default branch)
 #   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, PYTHON_IMAGE   the images for --docker
 
 set -eu
@@ -49,11 +50,12 @@ has() {
     command -v "$1" >/dev/null 2>&1
 }
 
-# Makes implementations/REPO the checkout to use, the directory DIR or a clone, and prints its
-# commit.
+# Makes implementations/REPO the checkout to use, the directory DIR or a clone of REF, and prints
+# its commit.
 checkout() {
     repo=$1
     dir=$2
+    ref=$3
     link=implementations/$repo
     if [ -n "$dir" ]; then
         dir=$(cd "$dir" && pwd -P)
@@ -64,8 +66,8 @@ checkout() {
             return 1
         fi
     elif [ ! -e "$link" ]; then
-        say "Cloning $owner/$repo into $link"
-        git clone -q --depth 1 "https://github.com/$owner/$repo" "$link"
+        say "Cloning $owner/$repo${ref:+ ($ref)} into $link"
+        git clone -q --depth 1 ${ref:+--branch "$ref"} "https://github.com/$owner/$repo" "$link"
     fi
     git -C "$link" rev-parse --short HEAD
 }
@@ -87,7 +89,7 @@ if wants php; then
         say "PHP: skipped, PHP or Composer is not installed (or use --docker)."
     else
         say "PHP"
-        version=$(checkout clogd-php "${CLOGD_PHP_DIR:-}")
+        version=$(checkout clogd-php "${CLOGD_PHP_DIR:-}" "${CLOGD_PHP_REF:-}")
         set -- $quick --version="$version" --out=../../results/clogd-php.json
         if [ -n "$docker" ]; then
             impl=$(real clogd-php)
@@ -111,7 +113,7 @@ if wants rust; then
         say "Rust: skipped, Cargo is not installed (or use --docker)."
     else
         say "Rust"
-        version=$(checkout clogd-rust "${CLOGD_RUST_DIR:-}")
+        version=$(checkout clogd-rust "${CLOGD_RUST_DIR:-}" "${CLOGD_RUST_REF:-}")
         set -- $quick --version="$version" --out=../../results/clogd-rust.json
         if [ -n "$docker" ]; then
             # A target directory of its own: a build for the image's system does not suit the host.

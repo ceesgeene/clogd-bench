@@ -65,10 +65,12 @@ images, such as `PHP_IMAGE=php:8.3-cli`. On macOS and Windows Docker runs in a v
 which slows every runner alike.
 
 The runners use the implementations in `implementations/`, until they are published. A missing
-one is cloned from `CLOGD_OWNER` (default `clogd`):
+one is cloned from `CLOGD_OWNER` (default `clogd`), at its default branch or at
+`CLOGD_PHP_REF` or `CLOGD_RUST_REF`:
 
 ```sh
 CLOGD_OWNER=ceesgeene ./bench.sh                                  # clone from a fork
+CLOGD_RUST_REF=main ./bench.sh --only=rust                        # clone a branch or tag
 CLOGD_PHP_DIR=../clogd-php CLOGD_RUST_DIR=../clogd-rust ./bench.sh  # checkouts you have
 ```
 
