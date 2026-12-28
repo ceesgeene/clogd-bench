@@ -7,4 +7,5 @@
 /runners/rust/target/
 /runners/js/node_modules/
 /runners/js/package-lock.json
+/runners/go/clogd-bench
 /.cache/

@@ -16,6 +16,10 @@ indent_size = 2
 [*.mjs]
 indent_size = 2
 
+# gofmt indents with tabs.
+[{*.go,go.mod}]
+indent_style = tab
+
 # composer.json keeps Composer's four spaces.
 [composer.json]
 indent_size = 4

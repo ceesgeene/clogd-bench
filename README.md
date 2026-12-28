@@ -54,20 +54,21 @@ says so when they come from more than one.
 ```sh
 ./bench.sh                 # every runner whose toolchain is installed, then the comparison
 ./bench.sh --quick         # short rounds, to check that everything works
-./bench.sh --only=php      # some runners, separated by commas
+./bench.sh --only=php,go   # some runners, separated by commas
 ./bench.sh --docker        # each runner in its official image: only Docker is needed
 ```
 
 The result files and the comparison go to `results/`. A runner whose toolchain is missing is
 skipped with a note: PHP needs PHP and Composer, Rust needs Cargo, JavaScript needs Node 22 or
-later with npm, and the comparison Python 3. With `--docker`, `PHP_IMAGE`, `COMPOSER_IMAGE`,
-`RUST_IMAGE`, `NODE_IMAGE` and `PYTHON_IMAGE` choose other images, such as
+later with npm, Go needs Go 1.22 or later, and the comparison Python 3. With `--docker`,
+`PHP_IMAGE`, `COMPOSER_IMAGE`, `RUST_IMAGE`, `NODE_IMAGE`, `GO_IMAGE` and `PYTHON_IMAGE` choose
+other images, such as
 `PHP_IMAGE=php:8.3-cli`. On macOS and Windows Docker runs in a virtual machine, which slows every
 runner alike.
 
 The runners use the implementations in `implementations/`, until they are published. A missing
 one is cloned from `CLOGD_OWNER` (default `clogd`), at its default branch or at
-`CLOGD_PHP_REF`, `CLOGD_RUST_REF` or `CLOGD_JS_REF`:
+`CLOGD_PHP_REF`, `CLOGD_RUST_REF`, `CLOGD_JS_REF` or `CLOGD_GO_REF`:
 
 ```sh
 CLOGD_OWNER=ceesgeene ./bench.sh                                  # clone from a fork
@@ -75,12 +76,13 @@ CLOGD_JS_REF=m2-extended ./bench.sh --only=js                     # clone a bran
 CLOGD_PHP_DIR=../clogd-php CLOGD_RUST_DIR=../clogd-rust ./bench.sh  # checkouts you have
 ```
 
-`CLOGD_JS_DIR` is the checkout of clogd-js.
+`CLOGD_JS_DIR` is the checkout of clogd-js, and `CLOGD_GO_DIR` that of clogd-go.
 
 PHP runs with OPcache, as in production. Each runner also runs on its own, from its directory:
 `php -d opcache.enable_cli=1 run.php` in `runners/php` after `composer install`,
 `cargo run --release --` in `runners/rust`, and `node --expose-gc run.mjs` in `runners/js` after
-building clogd-js (`npm ci && npm run build`) and `npm install`. All take `--scenarios=FILE`,
+building clogd-js (`npm ci && npm run build`) and `npm install`, and
+`go build -o clogd-bench . && ./clogd-bench` in `runners/go`. All take `--scenarios=FILE`,
 `--out=FILE`, `--version=TEXT` (the implementation's version or commit, for the results) and
 `--quick`.
 

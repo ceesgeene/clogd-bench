@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the benchmarks and prints the comparison. The result files go to results/.
 #
-#   ./bench.sh [--quick] [--only=php,rust,js] [--docker]
+#   ./bench.sh [--quick] [--only=php,rust,js,go] [--docker]
 #
 #   --quick    short rounds, to check that everything works; the numbers do not compare
 #   --only=    the runners to run, separated by commas (default: all)
@@ -12,8 +12,9 @@
 #   CLOGD_PHP_DIR   a checkout of clogd-php to use instead of implementations/clogd-php
 #   CLOGD_RUST_DIR  a checkout of clogd-rust to use instead of implementations/clogd-rust
 #   CLOGD_JS_DIR    a checkout of clogd-js to use instead of implementations/clogd-js
-#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF   the branch or tag to clone (default: the default branch)
-#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, PYTHON_IMAGE   the images for --docker
+#   CLOGD_GO_DIR    a checkout of clogd-go to use instead of implementations/clogd-go
+#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF   the branch or tag to clone (default: the default branch)
+#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, PYTHON_IMAGE   the images for --docker
 
 set -eu
 cd "$(dirname "$0")"
@@ -24,7 +25,7 @@ usage() {
 }
 
 quick=
-only=php,rust,js
+only=php,rust,js,go
 docker=
 for arg do
     case $arg in
@@ -152,6 +153,27 @@ if wants js; then
             (cd runners/js && sh -c "$js_script" sh "$@")
         fi
         written="$written results/clogd-js.json"
+    fi
+fi
+
+if wants go; then
+    if [ -z "$docker" ] && ! has go; then
+        say "Go: skipped, Go is not installed (or use --docker)."
+    else
+        say "Go"
+        version=$(checkout clogd-go "${CLOGD_GO_DIR:-}" "${CLOGD_GO_REF:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-go.json
+        if [ -n "$docker" ]; then
+            # A binary of its own: a build for the image's system does not suit the host.
+            docker run --rm --user "$user" -e HOME=/tmp -e GOCACHE=/bench/.cache/go-build \
+                -e GOMODCACHE=/bench/.cache/go-mod -e GOTOOLCHAIN=local \
+                -v "$root:/bench" -v "$(real clogd-go):/bench/implementations/clogd-go" \
+                -w /bench/runners/go "${GO_IMAGE:-golang:1}" \
+                sh -c 'go build -o /bench/.cache/clogd-bench-go . && exec /bench/.cache/clogd-bench-go "$@"' sh "$@"
+        else
+            (cd runners/go && go build -o clogd-bench . && exec ./clogd-bench "$@")
+        fi
+        written="$written results/clogd-go.json"
     fi
 fi
 
