@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the benchmarks and prints the comparison. The result files go to results/.
 #
-#   ./bench.sh [--quick] [--only=php,rust] [--docker]
+#   ./bench.sh [--quick] [--only=php,rust,js] [--docker]
 #
 #   --quick    short rounds, to check that everything works; the numbers do not compare
 #   --only=    the runners to run, separated by commas (default: all)
@@ -11,8 +11,9 @@
 #   CLOGD_OWNER     GitHub owner to clone a missing implementation from (default: clogd)
 #   CLOGD_PHP_DIR   a checkout of clogd-php to use instead of implementations/clogd-php
 #   CLOGD_RUST_DIR  a checkout of clogd-rust to use instead of implementations/clogd-rust
-#   CLOGD_PHP_REF, CLOGD_RUST_REF   the branch or tag to clone (default: the default branch)
-#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, PYTHON_IMAGE   the images for --docker
+#   CLOGD_JS_DIR    a checkout of clogd-js to use instead of implementations/clogd-js
+#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF   the branch or tag to clone (default: the default branch)
+#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, PYTHON_IMAGE   the images for --docker
 
 set -eu
 cd "$(dirname "$0")"
@@ -23,7 +24,7 @@ usage() {
 }
 
 quick=
-only=php,rust
+only=php,rust,js
 docker=
 for arg do
     case $arg in
@@ -126,6 +127,31 @@ if wants rust; then
             (cd runners/rust && cargo build --quiet --release --locked && exec target/release/clogd-bench "$@")
         fi
         written="$written results/clogd-rust.json"
+    fi
+fi
+
+if wants js; then
+    if [ -z "$docker" ] && ! { has node && has npm; }; then
+        say "JavaScript: skipped, Node or npm is not installed (or use --docker)."
+    else
+        say "JavaScript"
+        version=$(checkout clogd-js "${CLOGD_JS_DIR:-}" "${CLOGD_JS_REF:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-js.json
+        # Build the packages, then install them into the runner and run it.
+        # shellcheck disable=SC2016 # expanded by the sh that runs it
+        js_script='set -e
+            (cd ../../implementations/clogd-js && npm ci --silent --no-audit --no-fund && npm run build --silent)
+            npm install --silent --no-audit --no-fund
+            exec node --expose-gc run.mjs "$@"'
+        if [ -n "$docker" ]; then
+            docker run --rm --user "$user" -e HOME=/tmp -e npm_config_cache=/bench/.cache/npm \
+                -v "$root:/bench" -v "$(real clogd-js):/bench/implementations/clogd-js" \
+                -w /bench/runners/js "${NODE_IMAGE:-node:lts}" \
+                sh -c "$js_script" sh "$@"
+        else
+            (cd runners/js && sh -c "$js_script" sh "$@")
+        fi
+        written="$written results/clogd-js.json"
     fi
 fi
 

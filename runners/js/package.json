@@ -1,0 +1,14 @@
+{
+  "name": "clogd-bench-js",
+  "private": true,
+  "description": "Runs the CLOGD benchmark scenarios against @clogd/core and @clogd/extended.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@clogd/core": "file:../../implementations/clogd-js/packages/core",
+    "@clogd/extended": "file:../../implementations/clogd-js/packages/extended"
+  }
+}

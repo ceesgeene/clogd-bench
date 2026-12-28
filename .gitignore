@@ -5,4 +5,6 @@
 /runners/php/vendor/
 /runners/php/composer.lock
 /runners/rust/target/
+/runners/js/node_modules/
+/runners/js/package-lock.json
 /.cache/

@@ -59,25 +59,30 @@ says so when they come from more than one.
 ```
 
 The result files and the comparison go to `results/`. A runner whose toolchain is missing is
-skipped with a note: PHP needs PHP and Composer, Rust needs Cargo, and the comparison Python 3.
-With `--docker`, `PHP_IMAGE`, `COMPOSER_IMAGE`, `RUST_IMAGE` and `PYTHON_IMAGE` choose other
-images, such as `PHP_IMAGE=php:8.3-cli`. On macOS and Windows Docker runs in a virtual machine,
-which slows every runner alike.
+skipped with a note: PHP needs PHP and Composer, Rust needs Cargo, JavaScript needs Node 22 or
+later with npm, and the comparison Python 3. With `--docker`, `PHP_IMAGE`, `COMPOSER_IMAGE`,
+`RUST_IMAGE`, `NODE_IMAGE` and `PYTHON_IMAGE` choose other images, such as
+`PHP_IMAGE=php:8.3-cli`. On macOS and Windows Docker runs in a virtual machine, which slows every
+runner alike.
 
 The runners use the implementations in `implementations/`, until they are published. A missing
 one is cloned from `CLOGD_OWNER` (default `clogd`), at its default branch or at
-`CLOGD_PHP_REF` or `CLOGD_RUST_REF`:
+`CLOGD_PHP_REF`, `CLOGD_RUST_REF` or `CLOGD_JS_REF`:
 
 ```sh
 CLOGD_OWNER=ceesgeene ./bench.sh                                  # clone from a fork
-CLOGD_RUST_REF=main ./bench.sh --only=rust                        # clone a branch or tag
+CLOGD_JS_REF=m2-extended ./bench.sh --only=js                     # clone a branch or tag
 CLOGD_PHP_DIR=../clogd-php CLOGD_RUST_DIR=../clogd-rust ./bench.sh  # checkouts you have
 ```
 
+`CLOGD_JS_DIR` is the checkout of clogd-js.
+
 PHP runs with OPcache, as in production. Each runner also runs on its own, from its directory:
-`php -d opcache.enable_cli=1 run.php` in `runners/php` after `composer install`, and
-`cargo run --release --` in `runners/rust`. Both take `--scenarios=FILE`, `--out=FILE`,
-`--version=TEXT` (the implementation's version or commit, for the results) and `--quick`.
+`php -d opcache.enable_cli=1 run.php` in `runners/php` after `composer install`,
+`cargo run --release --` in `runners/rust`, and `node --expose-gc run.mjs` in `runners/js` after
+building clogd-js (`npm ci && npm run build`) and `npm install`. All take `--scenarios=FILE`,
+`--out=FILE`, `--version=TEXT` (the implementation's version or commit, for the results) and
+`--quick`.
 
 A runner for another implementation reads the same scenarios, checks the decisions, times the
 same operations the same way and writes the same result format; `bench.sh` gets a section for it.
