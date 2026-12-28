@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the benchmarks and prints the comparison. The result files go to results/.
 #
-#   ./bench.sh [--quick] [--only=php,rust,js,go,python] [--docker]
+#   ./bench.sh [--quick] [--only=php,rust,js,go,python,java] [--docker]
 #
 #   --quick    short rounds, to check that everything works; the numbers do not compare
 #   --only=    the runners to run, separated by commas (default: all)
@@ -14,9 +14,10 @@
 #   CLOGD_JS_DIR    a checkout of clogd-js to use instead of implementations/clogd-js
 #   CLOGD_GO_DIR    a checkout of clogd-go to use instead of implementations/clogd-go
 #   CLOGD_PYTHON_DIR  a checkout of clogd-python to use instead of implementations/clogd-python
-#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF, CLOGD_PYTHON_REF
+#   CLOGD_JAVA_DIR  a checkout of clogd-java to use instead of implementations/clogd-java
+#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF, CLOGD_PYTHON_REF, CLOGD_JAVA_REF
 #                   the branch or tag to clone (default: the default branch)
-#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, PYTHON_IMAGE
+#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, JAVA_IMAGE, PYTHON_IMAGE
 #                   the images for --docker; PYTHON_IMAGE also runs the Python runner
 
 set -eu
@@ -28,7 +29,7 @@ usage() {
 }
 
 quick=
-only=php,rust,js,go,python
+only=php,rust,js,go,python,java
 docker=
 for arg do
     case $arg in
@@ -199,6 +200,32 @@ if wants python; then
                 exec python3 run.py "$@")
         fi
         written="$written results/clogd-python.json"
+    fi
+fi
+
+if wants java; then
+    if [ -z "$docker" ] && ! { has java && has javac; }; then
+        say "Java: skipped, a JDK is not installed (or use --docker)."
+    else
+        say "Java"
+        version=$(checkout clogd-java "${CLOGD_JAVA_DIR:-}" "${CLOGD_JAVA_REF:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-java.json
+        # The core has no dependencies: compile its sources with the runner, no Maven needed.
+        # shellcheck disable=SC2016 # expanded by the sh that runs it
+        java_script='set -e
+            out=../../.cache/java-classes
+            rm -rf "$out"
+            javac -nowarn -d "$out" $(find ../../implementations/clogd-java/clogd/src/main/java -name "*.java") Bench.java
+            exec java -cp "$out" Bench "$@"'
+        if [ -n "$docker" ]; then
+            docker run --rm --user "$user" -e HOME=/tmp \
+                -v "$root:/bench" -v "$(real clogd-java):/bench/implementations/clogd-java" \
+                -w /bench/runners/java "${JAVA_IMAGE:-eclipse-temurin:21}" \
+                sh -c "$java_script" sh "$@"
+        else
+            (cd runners/java && sh -c "$java_script" sh "$@")
+        fi
+        written="$written results/clogd-java.json"
     fi
 fi
 

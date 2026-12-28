@@ -21,11 +21,12 @@ concurrency:
 
 env:
   CLOGD_OWNER: ${{ github.repository_owner }}
-  # clogd-js, clogd-go and clogd-python have their code on this branch until their milestones are
-  # merged.
+  # clogd-js, clogd-go, clogd-python and clogd-java have their code on this branch until their
+  # milestones are merged.
   CLOGD_JS_REF: m2-extended
   CLOGD_GO_REF: m2-extended
   CLOGD_PYTHON_REF: m2-extended
+  CLOGD_JAVA_REF: m2-extended
 
 jobs:
   bench:
@@ -48,6 +49,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: 3.x
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
       - name: The scenarios match their schema
         run: pipx run check-jsonschema --schemafile schema/scenarios.schema.json scenarios/scenarios.json
       - name: Benchmarks
