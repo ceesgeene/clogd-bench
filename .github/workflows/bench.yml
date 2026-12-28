@@ -21,9 +21,11 @@ concurrency:
 
 env:
   CLOGD_OWNER: ${{ github.repository_owner }}
-  # clogd-js and clogd-go have their code on this branch until their milestones are merged.
+  # clogd-js, clogd-go and clogd-python have their code on this branch until their milestones are
+  # merged.
   CLOGD_JS_REF: m2-extended
   CLOGD_GO_REF: m2-extended
+  CLOGD_PYTHON_REF: m2-extended
 
 jobs:
   bench:
@@ -43,6 +45,9 @@ jobs:
         with:
           go-version: stable
           cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
       - name: The scenarios match their schema
         run: pipx run check-jsonschema --schemafile schema/scenarios.schema.json scenarios/scenarios.json
       - name: Benchmarks

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the benchmarks and prints the comparison. The result files go to results/.
 #
-#   ./bench.sh [--quick] [--only=php,rust,js,go] [--docker]
+#   ./bench.sh [--quick] [--only=php,rust,js,go,python] [--docker]
 #
 #   --quick    short rounds, to check that everything works; the numbers do not compare
 #   --only=    the runners to run, separated by commas (default: all)
@@ -13,8 +13,11 @@
 #   CLOGD_RUST_DIR  a checkout of clogd-rust to use instead of implementations/clogd-rust
 #   CLOGD_JS_DIR    a checkout of clogd-js to use instead of implementations/clogd-js
 #   CLOGD_GO_DIR    a checkout of clogd-go to use instead of implementations/clogd-go
-#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF   the branch or tag to clone (default: the default branch)
-#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, PYTHON_IMAGE   the images for --docker
+#   CLOGD_PYTHON_DIR  a checkout of clogd-python to use instead of implementations/clogd-python
+#   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF, CLOGD_PYTHON_REF
+#                   the branch or tag to clone (default: the default branch)
+#   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, PYTHON_IMAGE
+#                   the images for --docker; PYTHON_IMAGE also runs the Python runner
 
 set -eu
 cd "$(dirname "$0")"
@@ -25,7 +28,7 @@ usage() {
 }
 
 quick=
-only=php,rust,js,go
+only=php,rust,js,go,python
 docker=
 for arg do
     case $arg in
@@ -174,6 +177,28 @@ if wants go; then
             (cd runners/go && go build -o clogd-bench . && exec ./clogd-bench "$@")
         fi
         written="$written results/clogd-go.json"
+    fi
+fi
+
+if wants python; then
+    if [ -z "$docker" ] && ! has python3; then
+        say "Python: skipped, Python 3 is not installed (or use --docker)."
+    else
+        say "Python"
+        version=$(checkout clogd-python "${CLOGD_PYTHON_DIR:-}" "${CLOGD_PYTHON_REF:-}")
+        set -- $quick --version="$version" --out=../../results/clogd-python.json
+        # The package needs no installing: it has no dependencies.
+        if [ -n "$docker" ]; then
+            docker run --rm --user "$user" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+                -e PYTHONPATH=/bench/implementations/clogd-python/src \
+                -v "$root:/bench" -v "$(real clogd-python):/bench/implementations/clogd-python" \
+                -w /bench/runners/python "${PYTHON_IMAGE:-python:3-slim}" \
+                python3 run.py "$@"
+        else
+            (cd runners/python && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=../../implementations/clogd-python/src \
+                exec python3 run.py "$@")
+        fi
+        written="$written results/clogd-python.json"
     fi
 fi
 
