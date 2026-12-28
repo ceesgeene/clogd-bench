@@ -38,6 +38,7 @@ def main(paths: list[str]) -> int:
             print(f"{path}: not a format 1 result", file=sys.stderr)
             return 1
         docs.append(doc)
+    docs.sort(key=lambda d: d["implementation"])
 
     out = ["# CLOGD benchmarks", ""]
     out.append("| Implementation | Version | Runtime | Machine | Date |")

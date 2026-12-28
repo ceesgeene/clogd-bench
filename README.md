@@ -38,7 +38,7 @@ across languages.
 
 Each runner writes one JSON file in the format of
 [`schema/result.schema.json`](schema/result.schema.json). `compare.py` turns any number of them
-into Markdown tables:
+into Markdown tables, with the implementations in name order:
 
 ```sh
 python3 compare.py results/*.json
