@@ -38,7 +38,9 @@ across languages.
 
 Each runner writes one JSON file in the format of
 [`schema/result.schema.json`](schema/result.schema.json). `compare.py` turns any number of them
-into Markdown tables, with the implementations in name order:
+into Markdown tables, with the implementations in name order. For a full run on one machine it
+adds, per scenario, Mermaid bar charts of the `allows` factor and of the load time, which GitHub
+renders:
 
 ```sh
 python3 compare.py results/*.json
