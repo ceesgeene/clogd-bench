@@ -1,8 +1,8 @@
 name: Benchmarks
 
 # Runs every runner on one machine, so the results compare, and shows the comparison in the run's
-# summary. The implementations are cloned from the repositories of the same owner, until they are
-# published. A second job checks that ./bench.sh --docker works.
+# summary. The implementations are cloned from the main branches of the same owner's repositories,
+# so a run measures what will be released next. A second job checks that ./bench.sh --docker works.
 
 on:
   push:
@@ -21,12 +21,6 @@ concurrency:
 
 env:
   CLOGD_OWNER: ${{ github.repository_owner }}
-  # clogd-js, clogd-go, clogd-python and clogd-java have their code on this branch until their
-  # milestones are merged.
-  CLOGD_JS_REF: m2-extended
-  CLOGD_GO_REF: m2-extended
-  CLOGD_PYTHON_REF: m2-extended
-  CLOGD_JAVA_REF: m2-extended
 
 jobs:
   bench:

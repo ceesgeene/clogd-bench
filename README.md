@@ -68,14 +68,14 @@ or later, and the comparison Python 3. With `--docker`, `PHP_IMAGE`, `COMPOSER_I
 as `PHP_IMAGE=php:8.3-cli`; `PYTHON_IMAGE` runs both the Python runner and the comparison. On macOS
 and Windows Docker runs in a virtual machine, which slows every runner alike.
 
-The runners use the implementations in `implementations/`, until they are published. A missing
-one is cloned from `CLOGD_OWNER` (default `clogd`), at its default branch or at
+The runners use the implementations in `implementations/`, so they measure the code, not a
+release. A missing one is cloned from `CLOGD_OWNER` (default `clogd`), at its default branch or at
 `CLOGD_PHP_REF`, `CLOGD_RUST_REF`, `CLOGD_JS_REF`, `CLOGD_GO_REF`, `CLOGD_PYTHON_REF` or
 `CLOGD_JAVA_REF`:
 
 ```sh
 CLOGD_OWNER=ceesgeene ./bench.sh                                  # clone from a fork
-CLOGD_JS_REF=m2-extended ./bench.sh --only=js                     # clone a branch or tag
+CLOGD_JS_REF=v0.1.0 ./bench.sh --only=js                          # clone a branch or tag
 CLOGD_PHP_DIR=../clogd-php CLOGD_RUST_DIR=../clogd-rust ./bench.sh  # checkouts you have
 ```
 
