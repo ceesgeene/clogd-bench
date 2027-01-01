@@ -11,6 +11,12 @@ of the load time.
 
 import json
 import sys
+from pathlib import Path
+
+from notes import BASELINE_CODE, baseline_code, scenario_details
+
+
+SCENARIOS = Path(__file__).resolve().parent / "scenarios" / "scenarios.json"
 
 
 def duration(ns: float) -> str:
@@ -77,9 +83,19 @@ def main(paths: list[str]) -> int:
         out += ["> The results come from different machines, so they do not compare.", ""]
     out += [
         "Times are the median per operation. The factor is the time relative to the baseline,",
-        "a plain per-channel level check in the same language.",
+        "a plain per-channel level check in the same language: a lookup of the channel's level in",
+        "a map, checked to make the same decisions. Only the scenarios a map can decide have one:",
+        "not wide, whose globs match names no map lists, and not extended, which reads fields and",
+        "messages.",
+        "",
+        "<details><summary>The baseline in each language</summary>",
         "",
     ]
+    for language in sorted({d["language"] for d in docs if d["language"] in BASELINE_CODE}):
+        out += [f"{language}:", ""] + baseline_code(language)
+    out += ["</details>", ""]
+
+    definitions = {s["name"]: s for s in json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"]}
 
     scenarios: list[str] = []
     table: dict[tuple[str, str, str], dict] = {}
@@ -93,7 +109,10 @@ def main(paths: list[str]) -> int:
     # Charts only for numbers that compare: a full run on one machine.
     charts = not any(d["quick"] for d in docs) and len({d["machine"] for d in docs}) == 1
     for scenario in scenarios:
-        out += [f"## {scenario}", "", "| Operation | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
+        out += [f"## {scenario}", ""]
+        if scenario in definitions:
+            out += scenario_details(definitions[scenario])
+        out += ["| Operation | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
         for operation in ("load", "allows", "may_allow", "baseline", "memory"):
             cells = []
             for name in names:

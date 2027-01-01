@@ -137,7 +137,11 @@ jobs:
           done
       - name: Comparison
         shell: sh
-        run: python3 bench/compare-runs.py runs/base runs/head | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          BENCH_REPOSITORY: ${{ inputs.bench-repository }}
+        run: |
+          url="https://github.com/$BENCH_REPOSITORY/blob/$(git -C bench rev-parse HEAD)/scenarios/scenarios.json"
+          python3 bench/compare-runs.py runs/base runs/head --scenarios="$url" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: compare-${{ inputs.language }}

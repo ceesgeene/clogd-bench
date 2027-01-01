@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compares benchmark runs of one implementation, a base against a head, as a Markdown table.
 
-    python3 compare-runs.py RUNS/base RUNS/head
+    python3 compare-runs.py RUNS/base RUNS/head [--scenarios=URL]
 
 Each directory holds one result file per round, with the same file names on both sides: round N
 of the base ran right before or after round N of the head. The change is the median of the
@@ -14,6 +14,8 @@ import json
 import statistics
 import sys
 from pathlib import Path
+
+from notes import baseline_code
 
 NOISE = 0.10  # changes below 10% are within what one shared runner varies between runs
 DRIFT = 0.05  # a baseline that moved more than 5% means the machine changed during the run
@@ -52,6 +54,8 @@ def load(path: Path) -> tuple[dict, dict[Key, float]]:
 
 
 def main(args: list[str]) -> int:
+    url = next((a.removeprefix("--scenarios=") for a in args if a.startswith("--scenarios=")), "")
+    args = [a for a in args if not a.startswith("--scenarios=")]
     if len(args) != 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
@@ -77,17 +81,23 @@ def main(args: list[str]) -> int:
     print()
     if drift:
         moved = statistics.median(drift)
-        line = (
-            f"Machine drift: {percent(moved)}. The baseline is a plain lookup of the channel's level in "
-            f"a map, the same code on both sides, so its change is the machine, not the code. Only the "
-            f"scenarios a map can decide have one: not wide (globs match names no map lists) or "
-            f"extended (it reads fields and messages)."
-        )
+        line = f"Machine drift: {percent(moved)}."
         if abs(moved - 1) > DRIFT:
             line = f"> ⚠️ {line} More than {DRIFT:.0%}: the machine changed during the run; run it again."
         print(line)
         print()
+        print(
+            "The baseline is a plain lookup of the channel's level in a map, the same code on both sides, "
+            "so its change is the machine, not the code. Only the scenarios a map can decide have one: "
+            "not wide (its globs match names a map would have to list in advance) or extended (it reads "
+            "fields and messages)."
+        )
+        print()
+        print("\n".join(baseline_code(head_doc["language"])))
 
+    if url:
+        print(f"The scenarios: [scenarios.json]({url}).")
+        print()
     print("| Scenario | Operation | Base | Head | Change | Range |")
     print("| --- | --- | --- | --- | --- | --- |")
     for key in keys:

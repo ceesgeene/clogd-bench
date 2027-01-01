@@ -9,3 +9,4 @@
 /runners/js/package-lock.json
 /runners/go/clogd-bench
 /.cache/
+__pycache__/
