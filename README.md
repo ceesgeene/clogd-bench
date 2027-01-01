@@ -63,6 +63,11 @@ can mislead:
 4. **Seven rounds, then the median and the fastest.** Other processes, interrupts and garbage
    collection make a round slower, rarely faster. The median ignores up to three disturbed rounds,
    where an average would follow one; the fastest is the closest to undisturbed.
+5. **The same loop for every operation of a runner, as cheap as the language allows.** Each
+   runner goes through the 64 prepared records in the way its language does fastest: indexing
+   with `i & 63` in most, an inner loop over a list in Python, where each bytecode costs several
+   nanoseconds. Within one runner, `allows`, `may_allow` and the baseline share that loop, so
+   the factor between them is fair.
 
 Memory is measured once per scenario: it is a size, not a time. `--quick` uses rounds of 5 ms
 and three of them, to check that a runner works, not to compare. Only results from one machine
