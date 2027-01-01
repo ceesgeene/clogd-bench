@@ -17,6 +17,7 @@
 #   CLOGD_JAVA_DIR  a checkout of clogd-java to use instead of implementations/clogd-java
 #   CLOGD_PHP_REF, CLOGD_RUST_REF, CLOGD_JS_REF, CLOGD_GO_REF, CLOGD_PYTHON_REF, CLOGD_JAVA_REF
 #                   the branch or tag to clone (default: the default branch)
+#   CARGO_TARGET_DIR  where Cargo builds the Rust runner (default: runners/rust/target)
 #   PHP_IMAGE, COMPOSER_IMAGE, RUST_IMAGE, NODE_IMAGE, GO_IMAGE, JAVA_IMAGE, PYTHON_IMAGE
 #                   the images for --docker; PYTHON_IMAGE also runs the Python runner
 
@@ -97,6 +98,9 @@ if wants php; then
         say "PHP"
         version=$(checkout clogd-php "${CLOGD_PHP_DIR:-}" "${CLOGD_PHP_REF:-}")
         set -- $quick --version="$version" --out=../../results/clogd-php.json
+        # Composer copies the packages into vendor/ and keeps that copy while the lock file stays the
+        # same: remove it, so a run measures the checkout linked now.
+        rm -rf runners/php/vendor/clogd
         if [ -n "$docker" ]; then
             impl=$(real clogd-php)
             docker run --rm --user "$user" -e HOME=/tmp -e COMPOSER_HOME=/bench/.cache/composer \
@@ -129,7 +133,7 @@ if wants rust; then
                 -w /bench/runners/rust "${RUST_IMAGE:-rust:1}" \
                 sh -c 'cargo build --quiet --release --locked && exec "$CARGO_TARGET_DIR/release/clogd-bench" "$@"' sh "$@"
         else
-            (cd runners/rust && cargo build --quiet --release --locked && exec target/release/clogd-bench "$@")
+            (cd runners/rust && cargo build --quiet --release --locked && exec "${CARGO_TARGET_DIR:-target}/release/clogd-bench" "$@")
         fi
         written="$written results/clogd-rust.json"
     fi
