@@ -1,0 +1,144 @@
+name: Compare
+
+# Called from an implementation's repository: benchmarks a pull request's head against its base on
+# one runner, alternating the two, and shows the change per scenario in the run's summary. It is
+# informational: it fails only when a benchmark cannot run, never because a number got worse.
+#
+#   jobs:
+#     bench:
+#       uses: clogd/clogd-bench/.github/workflows/compare.yml@main
+#       with:
+#         language: php
+#
+# Without a pull request, pass base and head (a branch, tag or commit) and, from another
+# repository, repository.
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: "The runner: php, rust, js, go, python or java"
+        required: true
+        type: string
+      repository:
+        description: "The implementation (default: the calling repository)"
+        type: string
+        default: ""
+      base:
+        description: "What to compare against (default: the pull request's base)"
+        type: string
+        default: ""
+      head:
+        description: "What to measure (default: the pull request's head, or the commit)"
+        type: string
+        default: ""
+      rounds:
+        description: "Runs per side"
+        type: number
+        default: 3
+      bench-repository:
+        description: "Where the runners come from"
+        type: string
+        default: clogd/clogd-bench
+      bench-ref:
+        description: "The runners' branch, tag or commit"
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare (${{ inputs.language }})
+    runs-on: ubuntu-latest
+    env:
+      LANGUAGE: ${{ inputs.language }}
+      REPOSITORY: ${{ inputs.repository || github.repository }}
+      BASE: ${{ inputs.base || github.event.pull_request.base.sha }}
+      HEAD: ${{ inputs.head || github.event.pull_request.head.sha || github.sha }}
+      ROUNDS: ${{ inputs.rounds }}
+    steps:
+      - name: Check the inputs
+        shell: sh
+        run: |
+          case $LANGUAGE in
+            php | rust | js | go | python | java) ;;
+            *) echo "::error::Unknown language \"$LANGUAGE\": use php, rust, js, go, python or java."; exit 1 ;;
+          esac
+          if [ -z "$BASE" ]; then
+            echo "::error::Nothing to compare against: run on a pull request, or pass base."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.bench-repository }}
+          ref: ${{ inputs.bench-ref }}
+          path: bench
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.BASE }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ env.HEAD }}
+          path: head
+          persist-credentials: false
+
+      - if: inputs.language == 'php'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: latest
+          coverage: none
+      - if: inputs.language == 'rust'
+        uses: dtolnay/rust-toolchain@stable
+      - if: inputs.language == 'js'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: inputs.language == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - if: inputs.language == 'python'
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - if: inputs.language == 'java'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Each round runs both sides, in turns that swap each round, so a slow spell of the runner
+      # does not land on one side only. Each side keeps a Rust build of its own.
+      - name: Benchmarks
+        working-directory: bench
+        shell: sh
+        run: |
+          set -eu
+          variable=CLOGD_$(printf %s "$LANGUAGE" | tr '[:lower:]' '[:upper:]')_DIR
+          mkdir -p ../runs/base ../runs/head
+          round=1
+          while [ "$round" -le "$ROUNDS" ]; do
+            if [ $((round % 2)) -eq 1 ]; then sides='base head'; else sides='head base'; fi
+            for side in $sides; do
+              echo "Round $round: $side"
+              env "$variable=$GITHUB_WORKSPACE/$side" CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target-$side" \
+                ./bench.sh --only="$LANGUAGE" >/dev/null
+              cp "results/clogd-$LANGUAGE.json" "../runs/$side/$round.json"
+            done
+            round=$((round + 1))
+          done
+      - name: Comparison
+        shell: sh
+        run: python3 bench/compare-runs.py runs/base runs/head | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compare-${{ inputs.language }}
+          path: runs/

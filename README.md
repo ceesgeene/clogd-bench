@@ -27,7 +27,7 @@ does not, so an implementation cannot look fast by skipping work.
 | `load` | Reading, checking and compiling the configuration from the environment |
 | `allows` | The filter's decision on one record |
 | `may_allow` | The early check on severity and channel, before a record is built |
-| `baseline` | A plain per-channel level check in the same language, making the same decisions |
+| `baseline` | A plain per-channel level check in the same language, making the same decisions; only in the scenarios that a map of channel names to levels can decide (not `wide`, whose globs match names no map lists, nor `extended`, which reads fields and messages) |
 | `memory` | The memory a loaded configuration holds, in bytes |
 
 Times between languages mostly measure the language. The comparison therefore also shows
@@ -105,6 +105,43 @@ The Benchmarks workflow runs `./bench.sh` on one machine and shows the compariso
 summary; the result files are kept as the run's artifact. It runs for pull requests, on `main`
 and once a week, and checks that `./bench.sh --docker` works. GitHub's shared runners are noisy:
 treat differences under about 20% as noise.
+
+## Comparing a pull request
+
+The Compare workflow measures one implementation's pull request against its base, on one
+runner: base and head in turns, three rounds by default. Per scenario and operation, the change
+is the median of the rounds' ratios head / base, so a slow spell of the runner, which hits both
+sides of a round, cancels out; the range beside it shows whether the rounds agree. A change under
+10% is within the noise. The baseline is the same code on both sides: its change is the runner's
+drift, shown above the table, with a warning above 5%. The workflow never fails because a number
+got worse. An implementation's repository calls it:
+
+```yaml
+name: Benchmark
+
+on:
+  pull_request:
+    paths: ["packages/*/src/**"]   # the code that runs; per repository
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    uses: clogd/clogd-bench/.github/workflows/compare.yml@main
+    with:
+      language: php                # php, rust, js, go, python or java
+```
+
+`base` and `head` (a branch, tag or commit) and `repository` compare anything else, and
+`rounds` sets the rounds. The same comparison runs locally with `compare-runs.py`, on two
+directories with one result file per round, the same names on both sides:
+
+```sh
+CLOGD_PHP_DIR=../base ./bench.sh --only=php && cp results/clogd-php.json runs/base/1.json
+CLOGD_PHP_DIR=../head ./bench.sh --only=php && cp results/clogd-php.json runs/head/1.json
+python3 compare-runs.py runs/base runs/head
+```
 
 ## License
 
